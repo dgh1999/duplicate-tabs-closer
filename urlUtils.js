@@ -82,26 +82,24 @@ const getMatchingURL = (url) => {
 	return matchingURL;
 };
 
+const _isIpOrSingleLabelHost = (hostname) => !hostname.includes(".") || hostname.startsWith("[") || (/^[\d.]+$/).test(hostname);
+
+// Returns a tabs.query() match pattern that pre-selects candidate tabs for auto-close, or null
+// to query every tab. The pattern must never be narrower than getMatchingURL(): it only filters
+// by host, because path, query, hash, case and trailing-slash differences are resolved later by
+// comparing getMatchingURL() values.
 const getMatchPatternURL = (url) => {
 	if (options.urlRules.some(r => r.type === "hostname" || r.type === "url" || r.type === "pathdepth" || r.type === "stripparams" || r.type === "keepparams")) return null;
-	let urlPattern = null;
 	if (isValidURL(url)) {
 		const uri = new URL(url);
-		if (uri.protocol === "file:") return null;
-		urlPattern = `*://${uri.hostname}`;
-		if (options.ignorePathPart) {
-			urlPattern += "/*";
+		if (uri.protocol !== "http:" && uri.protocol !== "https:") return null;
+		const hostname = uri.hostname;
+		if (options.ignore3w && !_isIpOrSingleLabelHost(hostname)) {
+			// "*.example.com" matches example.com and every subdomain, including www.
+			return `*://*.${hostname.replace((/^www\./i), "")}/*`;
 		}
-		else {
-			urlPattern += uri.pathname;
-			if (uri.search || uri.hash) {
-				urlPattern += "*";
-			}
-		}
+		return `*://${hostname}/*`;
 	}
-	else if (isBrowserURL(url)) {
-		urlPattern = `${url}*`;
-	}
-
-	return urlPattern;
+	if (isBrowserURL(url)) return `${url}*`;
+	return null;
 };

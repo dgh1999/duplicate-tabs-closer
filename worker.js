@@ -176,8 +176,8 @@ const searchForDuplicateTabsToClose = async (observedTab, queryComplete, loading
     if (options.skipBlankTabs && isBlankURL(observedTabUrl)) return;
     if (observedTabUrl.startsWith("view-source:")) return;
     const queryInfo = {};
-    if (isValidURL(observedTabUrl) && !options.urlRules.some(r => r.type === "group") &&
-        (!options.compareWithTitle || options.titleRegexRules.length === 0)) {
+    // Title matching can pair tabs on unrelated URLs, so it needs every tab, not a URL-filtered subset.
+    if (isValidURL(observedTabUrl) && !options.urlRules.some(r => r.type === "group") && !options.compareWithTitle) {
         const matchPattern = getMatchPatternURL(observedTabUrl);
         if (matchPattern) queryInfo.url = matchPattern;
     }
