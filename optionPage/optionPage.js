@@ -6,6 +6,7 @@ let panelInitialized = false;
 let groupedView = false;
 let lastNbRows = 0;
 let monitoringPaused = false;
+let monitoringPausedUntil = null;
 
 const _saveUrlRules = () => {
   const widgetEl = document.getElementById("urlRulesWidget");
@@ -26,17 +27,21 @@ const _saveTitleRegexRules = () => {
 };
 
 const initialize = async () => {
-  const [, windowId, sessionData] = await Promise.all([setPanelOptions(), getActiveWindowId(), chrome.storage.session.get("monitoringPaused")]);
-  monitoringPaused = sessionData.monitoringPaused || false;
+  const [, windowId, pauseState] = await Promise.all([setPanelOptions(), getActiveWindowId(), getPauseState()]);
+  monitoringPaused = pauseState.paused;
+  monitoringPausedUntil = pauseState.pausedUntil;
   activeWindowId = windowId;
   requestGetDuplicateTabs();
   localizePopup(document.documentElement);
-  applyPausedState(monitoringPaused);
+  applyPausedState(monitoringPaused, monitoringPausedUntil);
 };
 
-const applyPausedState = (paused) => {
+const applyPausedState = (paused, pausedUntil = null) => {
   monitoringPaused = paused;
-  applyPausedStateUI(paused);
+  monitoringPausedUntil = paused ? pausedUntil : null;
+  applyPausedStateUI(paused, monitoringPausedUntil);
+  const pausedMessage = document.querySelector("#duplicateTabsTableBody .paused-message");
+  if (pausedMessage && paused) pausedMessage.textContent = getPausedMessage(monitoringPausedUntil);
 };
 
 const updateTitleMatchModeDependents = (value) => {
@@ -133,12 +138,7 @@ const loadPopupEvents = () => {
   if (table) registerDuplicateTableClickHandler(table, resizeDuplicateTabsPanel);
 
   /* Pause/resume monitoring */
-  const pauseBtn = document.getElementById("pauseMonitorBtn");
-  if (pauseBtn) pauseBtn.addEventListener("click", () => {
-    sendMessage("toggleMonitorPause").then(resp => {
-      if (resp) applyPausedState(resp.paused);
-    });
-  });
+  registerPauseButton(document.getElementById("pauseMonitorBtn"), applyPausedState);
 
   registerPauseListener(applyPausedState);
 
@@ -222,8 +222,9 @@ const setDuplicateTabsTable = (duplicateTabs) => {
     td.colSpan = 3;
     const em = document.createElement("em");
     em.textContent = monitoringPaused
-      ? chrome.i18n.getMessage("monitoringPaused")
+      ? getPausedMessage(monitoringPausedUntil)
       : `${chrome.i18n.getMessage("noDuplicateTabs")}.`;
+    if (monitoringPaused) em.classList.add("paused-message");
     td.appendChild(em);
     tr.appendChild(td);
     tbody.appendChild(tr);

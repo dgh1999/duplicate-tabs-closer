@@ -12,7 +12,8 @@ The core logic runs inside a **service worker** (Chrome MV3) or a **persistent b
 
 | File | Responsibility | Consumes |
 |---|---|---|
-| `background.js` | Service worker entry; registers all event listeners; owns `monitoringPaused`, `_lastNavigate`, `_seededTabIds` | All others |
+| `background.js` | Service worker entry; registers all event listeners; owns `_lastNavigate`, `_seededTabIds` | All others |
+| `pause.js` | Pause/resume monitoring; timed pause end time and resume alarm; owns `monitoringPaused`, `monitoringPausedUntil` | `tabsInfo`, `options`, `badge`, `worker` |
 | `worker.js` | Duplicate detection algorithm; tab-close logic; owns `postStartupBurst*` vars | `tabsInfo`, `options`, `helper`, `badge`, `tst`, `urlUtils` |
 | `tabsInfo.js` | In-memory tab state (`TabsInfo` class) | `helper` (for `getTabs`) |
 | `options.js` | Settings load/save; `options` runtime object; owns `_savingLocally` | `helper` |
@@ -33,7 +34,8 @@ All mutable state that affects duplicate detection behavior. If you change a gua
 
 | Variable | Owner | Type | Lifetime | Invariant |
 |---|---|---|---|---|
-| `monitoringPaused` | background.js | `boolean` | session storage (survives SW restart) | Every event handler exits early when `true` |
+| `monitoringPaused` | pause.js | `boolean` | session storage (survives SW restart, cleared on browser restart) | Every event handler exits early when `true` |
+| `monitoringPausedUntil` | pause.js | `number` (ms) or `null` | session storage | End of a timed pause (15 min / 1 hour); `null` = until restart. The `dtc-resume-monitoring` alarm fires at this time; startup clears it if already past |
 | `_lastNavigate` | background.js | `Map<tabId, {url, ts}>` | in-memory | Firefox dedup: one entry per open tab, cleaned on `onRemoved` |
 | `_seededTabIds` | background.js | `Set<tabId>` | in-memory | Tabs that existed at startup; cleared after burst; see §8 |
 | `postStartupBurst` | worker.js | `boolean` | in-memory | Routes detection to batch vs individual; see §8 |
@@ -58,7 +60,7 @@ Exact order of `initialize()` in `background.js`. Getting this order wrong break
 1. initializeOptions()        : load storage, run version migrations
 2. tabsInfo.initialize()      : seed storedTabs from chrome.tabs.query (all normal windows)
 3. registerWithTST()          : Firefox only: TST handshake
-4. chrome.storage.session     : read monitoringPaused
+4. restoreMonitorPauseState() : read monitoringPaused + monitoringPausedUntil; resume if a timed pause already ended, else re-arm its alarm
 5. setBadgeIcon()             : set auto/manual icon
 6. setPausedBadge()           : if paused, show ⏸ badge
 7. initializeTabSessionIds()  : Firefox only: seed knownSessionIds + _seededTabIds
@@ -94,6 +96,7 @@ Exact order of `initialize()` in `background.js`. Getting this order wrong break
 | `tabs.onReplaced` | `onReplacedTab` | Chrome only | `monitoringPaused` | `storedTabs` (lastComplete) | `storedTabs` (preserve lastComplete) | `dispatchTabCompletion` on replacement tab |
 | `storage.onChanged` | (inline listener) | Both | `area=local`; `_savingLocally`; `monitoringPaused`; option key check | . | `options` object | `refreshGlobalDuplicateTabsInfo` |
 | `runtime.onMessage` | `handleMessage` | Both | per-action | . | varies | routes to worker functions |
+| `alarms.onAlarm` | `onResumeMonitoringAlarm` | Both | alarm name; timed pause still on | `monitoringPausedUntil` | `monitoringPaused`, `monitoringPausedUntil` | `resumeMonitoring` |
 
 **`dispatchTabCompletion` routing** (the core dispatch function in worker.js):
 

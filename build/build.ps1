@@ -12,6 +12,7 @@ $SingleFiles = @(
     "panelHelper.js",
     "messageListener.js",
     "options.js",
+    "pause.js",
     "tabsInfo.js",
     "tst.js",
     "urlUtils.js",

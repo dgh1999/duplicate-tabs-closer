@@ -8,8 +8,12 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const ROOT = path.join(__dirname, "..");
-const BACKGROUND_SCRIPTS = ["helper.js", "tabsInfo.js", "options.js", "urlUtils.js", "badge.js", "worker.js"];
-const EXPORTS = ["options", "defaultOptions", "setOptions", "tabsInfo", "environment", "getMatchingURL", "getMatchPatternURL", "searchForDuplicateTabsToClose"];
+const BACKGROUND_SCRIPTS = ["helper.js", "tabsInfo.js", "options.js", "urlUtils.js", "badge.js", "worker.js", "pause.js"];
+const EXPORTS = [
+    "options", "defaultOptions", "setOptions", "tabsInfo", "environment", "getMatchingURL", "getMatchPatternURL", "searchForDuplicateTabsToClose",
+    "pauseMonitoring", "resumeMonitoring", "toggleMonitorPause", "getMonitorPauseState", "restoreMonitorPauseState",
+    "onResumeMonitoringAlarm", "RESUME_MONITORING_ALARM"
+];
 
 // Chrome/Firefox match pattern semantics for "<scheme>://<host>/<path>" patterns:
 // scheme "*" matches http and https, host "*.example.com" matches example.com and its
@@ -32,8 +36,15 @@ const matchesPattern = (pattern, url) => {
     return pathRe.test(uri.pathname + uri.search);
 };
 
-const createBrowser = (tabs = []) => {
-    const state = { tabs: tabs.map(t => ({ status: "complete", active: false, pinned: false, windowId: 1, index: 0, title: "", ...t })), removed: [], queries: [] };
+const createBrowser = (tabs = [], session = {}) => {
+    const state = {
+        tabs: tabs.map(t => ({ status: "complete", active: false, pinned: false, windowId: 1, index: 0, title: "", ...t })),
+        removed: [],
+        queries: [],
+        session: { ...session },
+        alarms: new Map(),
+        messages: []
+    };
     const lastError = { value: null };
     const withCallback = (cb, fn) => {
         try {
@@ -56,13 +67,39 @@ const createBrowser = (tabs = []) => {
             get lastError() {
                 return lastError.value;
             },
-            sendMessage: () => Promise.resolve(),
+            sendMessage: (message) => {
+                state.messages.push(message);
+                return Promise.resolve();
+            },
             getContexts: () => Promise.resolve([]),
             getURL: p => `chrome-extension://test/${p}`
         },
         storage: {
-            session: { get: () => Promise.resolve({}), set: () => Promise.resolve(), remove: () => Promise.resolve() },
+            session: {
+                get: (keys) => {
+                    const names = typeof keys === "string" ? [keys] : keys;
+                    const result = {};
+                    for (const key of names || Object.keys(state.session)) if (key in state.session) result[key] = state.session[key];
+                    return Promise.resolve(result);
+                },
+                set: (items) => {
+                    Object.assign(state.session, items);
+                    return Promise.resolve();
+                },
+                remove: (keys) => {
+                    for (const key of [].concat(keys)) delete state.session[key];
+                    return Promise.resolve();
+                }
+            },
             local: { get: (k, cb) => cb({}), set: (o, cb) => cb && cb(), remove: (k, cb) => cb && cb() }
+        },
+        alarms: {
+            create: (name, info) => {
+                state.alarms.set(name, { name, scheduledTime: info.when });
+                return Promise.resolve();
+            },
+            clear: (name) => Promise.resolve(state.alarms.delete(name)),
+            get: (name) => Promise.resolve(state.alarms.get(name))
         },
         action: { setBadgeText: (o, cb) => cb && cb(), setBadgeBackgroundColor: (o, cb) => cb && cb(), setIcon: () => null },
         windows: {
@@ -93,13 +130,12 @@ const createBrowser = (tabs = []) => {
     return { chrome, state };
 };
 
-const loadBackground = (tabs = [], storedOptionOverrides = {}) => {
-    const { chrome, state } = createBrowser(tabs);
+const loadBackground = (tabs = [], storedOptionOverrides = {}, session = {}) => {
+    const { chrome, state } = createBrowser(tabs, session);
     const context = vm.createContext({
         console, URL, setTimeout, clearTimeout,
         navigator: { userAgent: "Chrome" },
-        chrome,
-        monitoringPaused: false
+        chrome
     });
     const source = BACKGROUND_SCRIPTS.map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n;\n");
     vm.runInContext(`${source}\n;globalThis.__api = { ${EXPORTS.join(", ")} };`, context);
