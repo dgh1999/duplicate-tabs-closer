@@ -62,11 +62,16 @@ const handleMessage = (message, sender, response) => {
     }
 };
 
+// Extension IDs allowed to control this extension through runtime.sendMessage.
+// When the manifest has no externally_connectable key, Chrome and Firefox let EVERY
+// installed extension message this one, so this list is the only gate. Keep it empty
+// in published builds; to run the dtc-test companion, add its ID here locally.
+const TRUSTED_EXTERNAL_SENDER_IDS = [];
+
+const isTrustedExternalSender = (sender) => Boolean(sender && sender.id) && TRUSTED_EXTERNAL_SENDER_IDS.includes(sender.id);
+
 const handleExternalMessage = (message, sender, response) => {
-    // externally_connectable is DEV-only and stripped from production builds.
-    // This guard is defense-in-depth; restrict manifest-c.json ids to the exact
-    // dtc-test extension ID before any published/sideloaded build.
-    if (!sender || !sender.id) return false;
+    if (!isTrustedExternalSender(sender)) return false;
     return handleMessage(message, sender, response);
 };
 

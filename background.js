@@ -263,8 +263,8 @@ if (chrome.alarms) chrome.alarms.onAlarm.addListener(async (alarm) => {
 	await ensureInitialized();
 	await onResumeMonitoringAlarm(alarm);
 });
-// Sync in-memory options when storage is written externally (e.g. from the dtc-test
-// companion extension, or when multiple option pages are open simultaneously)
+// Sync in-memory options when storage is written externally (e.g. from a trusted test
+// extension listed in TRUSTED_EXTERNAL_SENDER_IDS, or when multiple option pages are open simultaneously)
 chrome.storage.onChanged.addListener((changes, area) => {
 	if (area !== "local") return;
 	const wasSavingLocally = _savingLocally;
