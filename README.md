@@ -342,6 +342,16 @@ To configure shortcuts:
 * **Opera:** open `opera://extensions/shortcuts`
 * **Firefox:** open `about:addons`, click the gear icon, then choose *Manage Extension Shortcuts*
 
+## Testing
+
+The duplicate-matching and auto-close logic is covered by Node tests that load the background scripts against a fake `chrome.*` API. Requires Node.js 20 or later.
+
+```sh
+npm install
+npm test        # run the tests
+npm run check   # lint, then test
+```
+
 ## Building
 
 A build script is included that packages the extension for each browser.

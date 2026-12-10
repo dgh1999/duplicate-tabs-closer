@@ -4,13 +4,14 @@
   "description": "Duplicate Tabs Closer detects and closes duplicate tabs.",
   "main": "background.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test \"test/*.test.js\"",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:css": "stylelint \"panel/common.css\" \"popup/popup.css\" \"optionPage/optionPage.css\"",
     "lint:css:fix": "stylelint \"panel/common.css\" \"popup/popup.css\" \"optionPage/optionPage.css\" --fix",
     "lint:html": "htmlhint \"popup/popup.html\" \"optionPage/optionPage.html\"",
-    "lint:all": "npm run lint && npm run lint:css && npm run lint:html"
+    "lint:all": "npm run lint && npm run lint:css && npm run lint:html",
+    "check": "npm run lint:all && npm test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
