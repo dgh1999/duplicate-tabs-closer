@@ -317,6 +317,42 @@ html.theme-violet {
     transform: scale(1.2);
 }
 
+.pause-menu {
+    position: fixed;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    min-width: 180px;
+    padding: 4px 0;
+    background: var(--dtc-textarea-bg);
+    color: var(--dtc-text);
+    border: 1px solid var(--dtc-card-border-color);
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+}
+
+.pause-menu.hidden {
+    display: none;
+}
+
+.pause-menu-item {
+    background: none;
+    border: none;
+    padding: 6px 12px;
+    text-align: left;
+    white-space: nowrap;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.pause-menu-item:hover,
+.pause-menu-item:focus-visible {
+    background: var(--dtc-textarea-alt-bg);
+    color: var(--dtc-section-title);
+    outline: none;
+}
+
 #groupDuplicateTabsBtn {
     margin-right: 6px;
     opacity: 0.55;

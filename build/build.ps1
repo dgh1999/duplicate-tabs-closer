@@ -13,6 +13,7 @@ $SingleFiles = @(
     "messageListener.js",
     "options.js",
     "tabProtection.js",
+    "pause.js",
     "tabsInfo.js",
     "tst.js",
     "urlUtils.js",

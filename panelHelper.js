@@ -239,7 +239,14 @@ const setDuplicateTableButtonsEnabled = (closeBtn, groupBtn, hideBtn, enabled) =
     });
 };
 
-const updatePauseButton = (paused) => {
+const formatPauseEndTime = (pausedUntil) => new Date(pausedUntil).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+// Text shown in the duplicate tabs list while monitoring is paused.
+const getPausedMessage = (pausedUntil) => (typeof pausedUntil === "number"
+    ? chrome.i18n.getMessage("monitoringPausedUntil", formatPauseEndTime(pausedUntil))
+    : chrome.i18n.getMessage("monitoringPaused"));
+
+const updatePauseButton = (paused, pausedUntil = null) => {
     const btn = document.getElementById("pauseMonitorBtn");
     if (!btn) return;
     const icon = btn.querySelector("span");
@@ -247,12 +254,17 @@ const updatePauseButton = (paused) => {
     btn.setAttribute("aria-pressed", paused ? "true" : "false");
     if (paused) {
         if (icon) icon.className = "fa-solid fa-play fa-lg";
-        btn.setAttribute("aria-label", chrome.i18n.getMessage("resumeMonitoring"));
-        btn.setAttribute("title", chrome.i18n.getMessage("resumeMonitoring"));
+        const label = typeof pausedUntil === "number"
+            ? chrome.i18n.getMessage("resumeMonitoringPausedUntil", formatPauseEndTime(pausedUntil))
+            : chrome.i18n.getMessage("resumeMonitoring");
+        btn.setAttribute("aria-label", label);
+        btn.setAttribute("title", label);
+        btn.removeAttribute("aria-haspopup");
     } else {
         if (icon) icon.className = "fa-solid fa-pause fa-lg";
         btn.setAttribute("aria-label", chrome.i18n.getMessage("pauseMonitoring"));
         btn.setAttribute("title", chrome.i18n.getMessage("pauseMonitoring"));
+        btn.setAttribute("aria-haspopup", "menu");
     }
 };
 
@@ -262,16 +274,101 @@ const applyLineHighlight = (textarea) => {
     textarea.style.backgroundImage = `linear-gradient(transparent ${top - s}px, rgba(0, 0, 0, 0.075) ${top - s}px, rgba(0, 0, 0, 0.075) ${bottom - s}px, transparent ${bottom - s}px)`;
 };
 
-const applyPausedStateUI = (paused) => {
+const applyPausedStateUI = (paused, pausedUntil = null) => {
     const sel = document.getElementById("onDuplicateTabDetected");
     if (sel) sel.disabled = paused;
-    updatePauseButton(paused);
+    updatePauseButton(paused, pausedUntil);
+};
+
+// Reads { paused, pausedUntil } from session storage. pausedUntil is null for "until restart".
+const getPauseState = async () => {
+    const data = await chrome.storage.session.get(["monitoringPaused", "monitoringPausedUntil"]);
+    const paused = data.monitoringPaused || false;
+    return { paused, pausedUntil: paused && typeof data.monitoringPausedUntil === "number" ? data.monitoringPausedUntil : null };
 };
 
 const registerPauseListener = (fn) => {
     chrome.storage.session.onChanged.addListener((changes) => {
-        if ("monitoringPaused" in changes) fn(changes.monitoringPaused.newValue || false);
+        if (!("monitoringPaused" in changes) && !("monitoringPausedUntil" in changes)) return;
+        getPauseState().then(state => fn(state.paused, state.pausedUntil));
     });
+};
+
+// Pause button: when monitoring runs, opens a menu to pause for 15 minutes, 1 hour or until the
+// browser restarts; when paused, resumes. applyFn(paused, pausedUntil) updates the page.
+const PAUSE_MENU_ITEMS = [
+    { minutes: 15, label: "pauseFor15Minutes" },
+    { minutes: 60, label: "pauseFor1Hour" },
+    { minutes: null, label: "pauseUntilRestart" }
+];
+
+const registerPauseButton = (btn, applyFn) => {
+    if (!btn) return;
+    const menu = document.createElement("div");
+    menu.id = "pauseMonitorMenu";
+    menu.className = "pause-menu hidden";
+    menu.setAttribute("role", "menu");
+    const closeMenu = (refocus) => {
+        if (menu.classList.contains("hidden")) return;
+        menu.classList.add("hidden");
+        document.body.style.minHeight = "";
+        btn.setAttribute("aria-expanded", "false");
+        if (refocus) btn.focus();
+    };
+    const onResponse = (resp) => {
+        if (resp && typeof resp.paused === "boolean") applyFn(resp.paused, resp.pausedUntil ?? null);
+    };
+    for (const item of PAUSE_MENU_ITEMS) {
+        const entry = document.createElement("button");
+        entry.type = "button";
+        entry.className = "pause-menu-item";
+        entry.setAttribute("role", "menuitem");
+        entry.textContent = chrome.i18n.getMessage(item.label);
+        entry.addEventListener("click", (event) => {
+            event.stopPropagation();
+            closeMenu(true);
+            sendMessage("pauseMonitoring", { minutes: item.minutes }).then(onResponse);
+        });
+        menu.appendChild(entry);
+    }
+    document.body.appendChild(menu);
+    const openMenu = () => {
+        const rect = btn.getBoundingClientRect();
+        menu.classList.remove("hidden");
+        const left = Math.min(rect.left, document.documentElement.clientWidth - menu.offsetWidth - 4);
+        menu.style.left = `${Math.max(4, left)}px`;
+        menu.style.top = `${rect.bottom + 4}px`;
+        // The browser popup sizes itself to the page: make room so the menu is not clipped.
+        document.body.style.minHeight = `${rect.bottom + menu.offsetHeight + 12}px`;
+        btn.setAttribute("aria-expanded", "true");
+        menu.querySelector(".pause-menu-item").focus();
+    };
+    btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (btn.classList.contains("paused")) {
+            sendMessage("resumeMonitoring").then(onResponse);
+        } else if (menu.classList.contains("hidden")) {
+            openMenu();
+        } else {
+            closeMenu(false);
+        }
+    });
+    menu.addEventListener("keydown", (event) => {
+        const items = [...menu.querySelectorAll(".pause-menu-item")];
+        const index = items.indexOf(document.activeElement);
+        if (event.key === "Escape") {
+            event.preventDefault();
+            closeMenu(true);
+        } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const step = event.key === "ArrowDown" ? 1 : -1;
+            items[(index + step + items.length) % items.length].focus();
+        }
+    });
+    document.addEventListener("click", (event) => {
+        if (!menu.contains(event.target)) closeMenu(false);
+    });
+    window.addEventListener("blur", () => closeMenu(false));
 };
 
 const registerDuplicateTableClickHandler = (table, resizeFn) => {

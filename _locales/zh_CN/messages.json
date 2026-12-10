@@ -193,6 +193,38 @@
     "message": "恢复监控",
     "description": "Resume duplicate tab monitoring"
   },
+  "pauseFor15Minutes": {
+    "message": "暂停 15 分钟",
+    "description": "Pause menu item: pause duplicate tab monitoring for 15 minutes"
+  },
+  "pauseFor1Hour": {
+    "message": "暂停 1 小时",
+    "description": "Pause menu item: pause duplicate tab monitoring for 1 hour"
+  },
+  "pauseUntilRestart": {
+    "message": "暂停至浏览器重启",
+    "description": "Pause menu item: pause duplicate tab monitoring until the browser restarts"
+  },
+  "monitoringPausedUntil": {
+    "message": "监控已暂停，直到 $TIME$",
+    "description": "Shown in the duplicate tabs list during a timed pause",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:45 PM"
+      }
+    }
+  },
+  "resumeMonitoringPausedUntil": {
+    "message": "恢复监控（暂停至 $TIME$）",
+    "description": "Pause button tooltip during a timed pause",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:45 PM"
+      }
+    }
+  },
   "popupPinTooltip": {
     "message": "在弹出面板中显示/隐藏此选项",
     "description": "Tooltip on the eye icon next to each option in the Options page"

@@ -29,6 +29,7 @@
       "tst.js",
       "worker.js",
       "tabProtection.js",
+      "pause.js",
       "messageListener.js",
       "background.js"
     ]
@@ -47,7 +48,8 @@
     "storage",
     "scripting",
     "contextualIdentities",
-    "sessions"
+    "sessions",
+    "alarms"
   ],
   "optional_host_permissions": [
     "http://*/*",

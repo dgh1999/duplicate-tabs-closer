@@ -305,13 +305,13 @@ In the duplicate tabs list, tabs that will be closed show a strikethrough title.
 
 * **Shrunk mode:** toggle the compress icon in the popup to hide all unpinned sections, keeping the panel compact. Sections can be pinned with the pin icon (📌) in the popup panel so they stay visible when shrunk mode is active.
 
-* **Pause monitoring:** click the pause icon in the popup or options page header to temporarily stop duplicate tab detection. While paused:
+* **Pause monitoring:** click the pause icon in the popup or options page header and choose how long to stop duplicate tab detection: **15 minutes**, **1 hour**, or **until browser restart**. A timed pause resumes on its own when the time is up, and the button tooltip and duplicate tabs list show when it ends. The keyboard shortcut pauses until browser restart. While paused:
   * The extension icon badge shows "⏸" on a grey background
   * The pause button turns amber so the paused state is always visible
   * The mode is automatically set to "Do nothing"
   * The "On duplicate tab detected" setting is disabled
   * No new duplicate tabs are detected or closed
-  * Click the play icon or use the keyboard shortcut to resume
+  * Click the play icon or use the keyboard shortcut to resume early
 
 * **Popup visibility (eye icon):** in the Options page, each option in the **Matching Rules** section has an eye icon (👁). Enabling it makes the option visible in the popup panel; disabling it hides it.
 
@@ -355,6 +355,8 @@ npm install
 npm test        # run the tests
 npm run check   # lint, then test
 ```
+
+Other extensions cannot control Duplicate Tabs Closer. Browsers let any installed extension send it messages, so `messageListener.js` ignores every external sender that is not listed in `TRUSTED_EXTERNAL_SENDER_IDS`. The list is empty in published builds. To drive the extension from a companion test extension, add that extension's ID to the list in your local copy only.
 
 ## Building
 

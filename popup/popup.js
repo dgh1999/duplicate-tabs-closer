@@ -8,6 +8,7 @@ let groupedView = false;
 let lastNbRows = 0;
 let _renderGen = 0;
 let monitoringPaused = false;
+let monitoringPausedUntil = null;
 let _highlightOnOpen = false;
 let titleSimilarityThresholdPopupVisible = true;
 
@@ -155,8 +156,9 @@ const setDuplicateTabsTable = async (duplicateTabs) => {
         td.colSpan = 3;
         const em = document.createElement("em");
         em.textContent = monitoringPaused
-            ? chrome.i18n.getMessage("monitoringPaused")
+            ? getPausedMessage(monitoringPausedUntil)
             : `${chrome.i18n.getMessage("noDuplicateTabs")}.`;
+        if (monitoringPaused) em.classList.add("paused-message");
         td.appendChild(em);
         tr.appendChild(td);
         tbody.appendChild(tr);
@@ -298,9 +300,12 @@ const setPanelOptions = async () => {
     if (document.body.classList.contains("two-columns")) document.getElementById("optionHeader").classList.remove("collapsed");
 };
 
-const applyPausedState = (paused) => {
+const applyPausedState = (paused, pausedUntil = null) => {
     monitoringPaused = paused;
-    applyPausedStateUI(paused);
+    monitoringPausedUntil = paused ? pausedUntil : null;
+    applyPausedStateUI(paused, monitoringPausedUntil);
+    const pausedMessage = document.querySelector("#duplicateTabsTableBody .paused-message");
+    if (pausedMessage && paused) pausedMessage.textContent = getPausedMessage(monitoringPausedUntil);
 };
 
 const updateTitleMatchModeDependents = (value) => {
@@ -438,12 +443,7 @@ const loadListenerEvents = () => {
     });
 
     /* Pause/resume monitoring */
-    const pauseBtn = document.getElementById("pauseMonitorBtn");
-    if (pauseBtn) pauseBtn.addEventListener("click", () => {
-        sendMessage("toggleMonitorPause").then(resp => {
-            if (resp) applyPausedState(resp.paused);
-        });
-    });
+    registerPauseButton(document.getElementById("pauseMonitorBtn"), applyPausedState);
 
     registerPauseListener(applyPausedState);
 
@@ -517,13 +517,14 @@ const loadListenerEvents = () => {
 };
 
 const initialize = async () => {
-    const [, windowId, sessionData] = await Promise.all([setPanelOptions(), getActiveWindowId(), chrome.storage.session.get("monitoringPaused")]);
+    const [, windowId, pauseState] = await Promise.all([setPanelOptions(), getActiveWindowId(), getPauseState()]);
     activeWindowId = windowId;
-    monitoringPaused = sessionData.monitoringPaused || false;
+    monitoringPaused = pauseState.paused;
+    monitoringPausedUntil = pauseState.pausedUntil;
     requestGetDuplicateTabs();
     localizePopup();
     loadListenerEvents();
-    applyPausedState(monitoringPaused);
+    applyPausedState(monitoringPaused, monitoringPausedUntil);
 };
 
 

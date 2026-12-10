@@ -6,6 +6,7 @@ manifest.json
 messageListener.js
 options.js
 tabProtection.js
+pause.js
 README.md
 tabsInfo.js
 urlUtils.js

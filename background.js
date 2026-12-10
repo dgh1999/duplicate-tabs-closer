@@ -2,11 +2,10 @@
 
 // Chrome MV3 service worker only. Firefox loads scripts via manifest background.scripts
 if (typeof importScripts === "function") {
-	importScripts("helper.js", "tabsInfo.js", "options.js", "urlUtils.js", "badge.js", "tst.js", "worker.js", "tabProtection.js", "messageListener.js");
+	importScripts("helper.js", "tabsInfo.js", "options.js", "urlUtils.js", "badge.js", "tst.js", "worker.js", "tabProtection.js", "pause.js", "messageListener.js");
 }
 
 let initPromise = null;
-let monitoringPaused = false;
 
 // Firefox fires onBeforeNavigate twice per navigation (once on URL resolve, once on request start).
 // Track last dispatched URL+timestamp per tab to skip the redundant second call.
@@ -29,13 +28,8 @@ const initialize = async () => {
 	await initializeOptions();
 	await tabsInfo.initialize();
 	syncEditGuard();
-	if (environment.isFirefox) {
-		const [, sessionData] = await Promise.all([registerWithTST(), chrome.storage.session.get("monitoringPaused")]);
-		monitoringPaused = sessionData.monitoringPaused || false;
-	} else {
-		const sessionData = await chrome.storage.session.get("monitoringPaused");
-		monitoringPaused = sessionData.monitoringPaused || false;
-	}
+	if (environment.isFirefox) await Promise.all([registerWithTST(), restoreMonitorPauseState()]);
+	else await restoreMonitorPauseState();
 	setBadgeIcon();
 	if (monitoringPaused) setPausedBadge();
 	if (!monitoringPaused) await refreshGlobalDuplicateTabsInfo();
@@ -44,30 +38,6 @@ const initialize = async () => {
 	startupBurst.timerId = setTimeout(() => {
 		startupBurst.active = false;
 	}, 3000);
-};
-
- 
-const toggleMonitorPause = async () => {
-	monitoringPaused = !monitoringPaused;
-	await chrome.storage.session.set({ monitoringPaused });
-	if (monitoringPaused) {
-		chrome.runtime.sendMessage({ action: "setStoredOption", data: { name: "onDuplicateTabDetected", value: "N" } }).catch(() => {
-			// ignore: panel may not be open
-		});
-		setPausedBadge();
-		chrome.runtime.sendMessage({ action: "updateDuplicateTabsTable", data: { duplicateTabs: null } }).catch(() => {
-			// ignore: panel may not be open
-		});
-	} else {
-		await tabsInfo.initialize();
-		setBadgeIcon();
-		updateBadgeStyle();
-		refreshGlobalDuplicateTabsInfo();
-		// Restore the panel dropdown to the actual stored mode (was visually overridden to "N" on pause).
-		chrome.runtime.sendMessage({ action: "setStoredOption", data: { name: "onDuplicateTabDetected", value: options.autoCloseTab ? "A" : "N" } }).catch(() => {
-			// ignore: panel may not be open
-		});
-	}
 };
 
 const onCreatedTab = async (tab) => {
@@ -289,8 +259,13 @@ const onCommand = async (command) => {
 // MV3: event listeners must be registered synchronously at top level (no await before this point),
 // so the service worker can receive events immediately on restart.
 chrome.runtime.onStartup.addListener(() => ensureInitialized());
-// Sync in-memory options when storage is written externally (e.g. from the dtc-test
-// companion extension, or when multiple option pages are open simultaneously)
+// Ends a timed pause ("Pause for 15 minutes" / "Pause for 1 hour"). Alarms wake the service worker.
+if (chrome.alarms) chrome.alarms.onAlarm.addListener(async (alarm) => {
+	await ensureInitialized();
+	await onResumeMonitoringAlarm(alarm);
+});
+// Sync in-memory options when storage is written externally (e.g. from a trusted test
+// extension listed in TRUSTED_EXTERNAL_SENDER_IDS, or when multiple option pages are open simultaneously)
 chrome.storage.onChanged.addListener((changes, area) => {
 	if (area !== "local") return;
 	const wasSavingLocally = _savingLocally;
