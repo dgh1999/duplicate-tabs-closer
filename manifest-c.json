@@ -24,7 +24,12 @@
     "tabs",
     "webNavigation",
     "storage",
+    "scripting",
     "alarms"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
   ],
   "commands": {
     "close-duplicate-tabs": {

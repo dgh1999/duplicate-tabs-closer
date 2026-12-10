@@ -1,7 +1,17 @@
 "use strict";
 
+// Content scripts run inside web pages, so a compromised page process could forge their
+// messages. They may only report typed input; every other action needs an extension page.
+const isFromWebPage = (sender) => Boolean(sender && sender.tab) &&
+    !(sender.url || "").startsWith(chrome.runtime.getURL(""));
+
 const handleMessage = (message, sender, response) => {
     if (!message || !message.action) return;
+    if (message.action === "tabEdited") {
+        if (sender && sender.tab && sender.id === chrome.runtime.id) markTabEdited(sender.tab.id);
+        return;
+    }
+    if (isFromWebPage(sender)) return;
     switch (message.action) {
         case "setStoredOption": {
             if (!message.data || !(message.data.name in defaultOptions)) return response({});

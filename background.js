@@ -2,7 +2,7 @@
 
 // Chrome MV3 service worker only. Firefox loads scripts via manifest background.scripts
 if (typeof importScripts === "function") {
-	importScripts("helper.js", "tabsInfo.js", "options.js", "urlUtils.js", "badge.js", "tst.js", "worker.js", "pause.js", "messageListener.js");
+	importScripts("helper.js", "tabsInfo.js", "options.js", "urlUtils.js", "badge.js", "tst.js", "worker.js", "tabProtection.js", "pause.js", "messageListener.js");
 }
 
 let initPromise = null;
@@ -27,6 +27,7 @@ const ensureInitialized = () => {
 const initialize = async () => {
 	await initializeOptions();
 	await tabsInfo.initialize();
+	syncEditGuard();
 	if (environment.isFirefox) await Promise.all([registerWithTST(), restoreMonitorPauseState()]);
 	else await restoreMonitorPauseState();
 	setBadgeIcon();
@@ -299,6 +300,9 @@ chrome.tabs.onRemoved.addListener(onRemovedTab);
 chrome.tabs.onActivated.addListener(onActivatedTab);
 chrome.tabs.onReplaced.addListener(onReplacedTab);
 chrome.commands.onCommand.addListener(onCommand);
+chrome.webNavigation.onCommitted.addListener(onEditGuardCommitted);
+chrome.permissions.onAdded.addListener(onEditGuardPermissionsAdded);
+chrome.permissions.onRemoved.addListener(onEditGuardPermissionsRemoved);
 
 // Kick off initialization immediately when the service worker starts
 ensureInitialized();

@@ -25,6 +25,12 @@ const defaultOptions = {
     keepActiveTab: {
         value: true
     },
+    keepAudibleTab: {
+        value: true
+    },
+    keepEditedTab: {
+        value: false
+    },
     scope: {
         value: "C"
     },
@@ -184,6 +190,7 @@ const setStoredOption = async (name, value, refresh) => {
     await saveStoredOptions(storedOptions);
     setOptions(storedOptions);
     if (name === "onDuplicateTabDetected") setBadgeIcon();
+    else if (name === "keepEditedTab") syncEditGuard();
     else if (name === "showBadgeIfNoDuplicateTabs" || name === "badgeColorNoDuplicateTabs" || name === "badgeColorDuplicateTabs") updateBadgeStyle();
     if (refresh) refreshGlobalDuplicateTabsInfo();
 };
@@ -199,6 +206,8 @@ const setOptions = (storedOptions) => {
     options.keepTabWithHttps = storedOptions.keepTabWithHttps.value;
     options.keepPinnedTab = storedOptions.keepPinnedTab.value;
     options.keepActiveTab = storedOptions.keepActiveTab.value;
+    options.keepAudibleTab = storedOptions.keepAudibleTab.value;
+    options.keepEditedTab = storedOptions.keepEditedTab.value;
     options.ignoreHashPart = storedOptions.ignoreHashPart.value;
     options.ignoreSearchPart = storedOptions.ignoreSearchPart.value;
     options.ignorePathPart = storedOptions.ignorePathPart.value;

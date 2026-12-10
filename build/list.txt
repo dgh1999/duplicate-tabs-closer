@@ -5,12 +5,14 @@ LICENSE
 manifest.json
 messageListener.js
 options.js
+tabProtection.js
 pause.js
 README.md
 tabsInfo.js
 urlUtils.js
 worker.js
 _locales
+content
 ext_lib
 images
 optionPage

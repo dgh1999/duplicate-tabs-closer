@@ -200,6 +200,28 @@ const requestCloseDuplicateTabs = (skipWhitelisted) => sendMessage("closeDuplica
 
 const saveOption = (name, value, refresh) => sendMessage("setStoredOption", { name, value, refresh });
 
+const EDIT_GUARD_HOST_ORIGINS = ["http://*/*", "https://*/*"];
+
+// "Keep tab with typed input" needs site access for its content script. The permission request
+// must start inside the click handler (a user gesture), before any await. The option is saved
+// before the answer arrives because Firefox can close a popup while its prompt is showing; the
+// background turns the script on only once the permission is actually granted.
+const saveKeepEditedTabOption = async (checkbox) => {
+    if (!checkbox.checked) {
+        await saveOption("keepEditedTab", false, true);
+        chrome.permissions.remove({ origins: EDIT_GUARD_HOST_ORIGINS }).catch(() => {
+            // ignore: nothing to remove
+        });
+        return;
+    }
+    const request = chrome.permissions.request({ origins: EDIT_GUARD_HOST_ORIGINS });
+    await saveOption("keepEditedTab", true, true);
+    const granted = await request.catch(() => false);
+    if (granted) return;
+    checkbox.checked = false;
+    await saveOption("keepEditedTab", false, true);
+};
+
 const requestGetDuplicateTabs = () => sendMessage("getDuplicateTabs", { "windowId": activeWindowId });
 
 const changeAutoCloseOptionState = (state, resize) => {

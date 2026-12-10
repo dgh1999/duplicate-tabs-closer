@@ -28,6 +28,7 @@
       "badge.js",
       "tst.js",
       "worker.js",
+      "tabProtection.js",
       "pause.js",
       "messageListener.js",
       "background.js"
@@ -45,9 +46,14 @@
     "tabs",
     "webNavigation",
     "storage",
+    "scripting",
     "contextualIdentities",
     "sessions",
     "alarms"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
   ],
   "commands": {
     "close-duplicate-tabs": {

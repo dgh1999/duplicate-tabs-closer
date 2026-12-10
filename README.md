@@ -69,11 +69,13 @@ Tabs opened on purpose using the browser's built-in **Duplicate Tab** command ar
 
 Determines which of two duplicate tabs is kept when one must be closed, and defines which tabs are excluded from detection entirely. Rules are applied in this order:
 
-1. Pinned tab preference (if *Keep pinned tab* is enabled)
-2. Active tab preference (if *Keep the active tab* is enabled)
-3. HTTPS preference (if *Keep tab with HTTPS* is enabled)
-4. Age-based preference (*Keep older tab* / *Keep newer tab*)
-5. Active window preference (if *Prioritize active window* is enabled and scope covers multiple windows)
+1. Typed input preference (if *Keep tab with typed input* is enabled). If both tabs hold typed input, neither is closed.
+2. Pinned tab preference (if *Keep pinned tab* is enabled)
+3. Audio preference (if *Keep tab playing audio* is enabled)
+4. Active tab preference (if *Keep the active tab* is enabled)
+5. HTTPS preference (if *Keep tab with HTTPS* is enabled)
+6. Age-based preference (*Keep older tab* / *Keep newer tab*)
+7. Active window preference (if *Prioritize active window* is enabled and scope covers multiple windows)
 
 | Option | Default | Description |
 | --- | --- | --- |
@@ -83,6 +85,8 @@ Determines which of two duplicate tabs is kept when one must be closed, and defi
 | **Keep tab with HTTPS** | on | When one tab uses HTTP and the other HTTPS for the same URL, the HTTPS tab is kept. Also normalises `http://` to `https://` during URL comparison so the two are treated as duplicates. |
 | **Keep pinned tab** | on | A pinned tab is always kept; the unpinned duplicate is closed instead. |
 | **Keep the active tab** | on | When one of two duplicate tabs in the same window is the currently active (selected) tab, that tab is kept. Only applies to same-window duplicates; cross-window preference is handled by *Prioritize active window*. |
+| **Keep tab playing audio** | on | When one of two duplicates is playing sound, that tab is kept and the silent one is closed. Options page only. |
+| **Keep tab with typed input** | off | Never closes a tab you have typed into since it loaded (text fields, text areas, rich-text editors; search boxes are ignored), because closing a tab from an extension skips the page's *unsaved changes* prompt. Turning it on asks for access to the sites you visit, which a small script uses to notice typing; only a yes/no flag is sent, never the text or the URL. The flag clears when the tab loads a new page. Options page only. |
 | **Prioritize active window** | on | When duplicates span multiple windows and the age-based preference would close the tab in the currently focused window, keeps that tab instead. Only applies when **Scope** is set to *All windows* or *Container in all windows*. |
 
 > The first three options (Keep older tab / Keep newer tab / Keep and reload older tab) are mutually exclusive. Only one is active at a time.
