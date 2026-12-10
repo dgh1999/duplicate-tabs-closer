@@ -147,7 +147,7 @@ const createBrowser = (tabs = [], session = {}) => {
 const loadBackground = (tabs = [], storedOptionOverrides = {}, session = {}) => {
     const { chrome, state } = createBrowser(tabs, session);
     const context = vm.createContext({
-        console, URL, setTimeout, clearTimeout,
+        console, Date, URL, setTimeout, clearTimeout,
         navigator: { userAgent: "Chrome" },
         chrome
     });

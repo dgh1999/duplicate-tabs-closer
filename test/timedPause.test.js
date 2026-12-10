@@ -41,10 +41,13 @@ test("pause until restart has no end time and no alarm", async () => {
     assert.equal(state.alarms.size, 0, "switching to an open-ended pause clears the timed alarm");
 });
 
-test("the resume alarm ends a timed pause", async () => {
+test("the resume alarm ends a timed pause", async ({ mock }) => {
+    mock.timers.enable({ apis: ["Date"], now: Date.now() });
     const { api, state } = loadBackground(TABS);
     await api.pauseMonitoring(60);
-    await api.onResumeMonitoringAlarm({ name: api.RESUME_MONITORING_ALARM });
+    const alarm = state.alarms.get(api.RESUME_MONITORING_ALARM);
+    mock.timers.setTime(alarm.scheduledTime + MINUTE);
+    await api.onResumeMonitoringAlarm(alarm);
     await flush();
     assert.deepEqual({ ...api.getMonitorPauseState() }, { paused: false, pausedUntil: null });
     assert.equal(state.session.monitoringPaused, false);
@@ -65,6 +68,21 @@ test("a stale resume alarm does not end a pause until restart", async () => {
     await api.pauseMonitoring(null);
     await api.onResumeMonitoringAlarm({ name: api.RESUME_MONITORING_ALARM });
     assert.equal(api.getMonitorPauseState().paused, true);
+});
+
+test("an alarm from a previous pause leaves a newer timed pause active", async ({ mock }) => {
+    mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    const { api, state } = loadBackground(TABS);
+    await api.pauseMonitoring(15);
+    const previousAlarm = state.alarms.get(api.RESUME_MONITORING_ALARM);
+    await api.resumeMonitoring();
+    await api.pauseMonitoring(60);
+    const nextAlarm = state.alarms.get(api.RESUME_MONITORING_ALARM);
+
+    mock.timers.setTime(previousAlarm.scheduledTime);
+    await api.onResumeMonitoringAlarm(previousAlarm);
+    assert.deepEqual({ ...api.getMonitorPauseState() }, { paused: true, pausedUntil: nextAlarm.scheduledTime });
+    assert.equal(state.alarms.get(api.RESUME_MONITORING_ALARM), nextAlarm);
 });
 
 test("resuming by hand during a timed pause clears the alarm", async () => {
@@ -117,10 +135,13 @@ test("startup keeps a pause until restart from before this change", async () => 
     assert.equal(state.alarms.size, 0);
 });
 
-test("auto-close works again once a timed pause ends", async () => {
+test("auto-close works again once a timed pause ends", async ({ mock }) => {
+    mock.timers.enable({ apis: ["Date"], now: Date.now() });
     const { api, state } = loadBackground(TABS, { onDuplicateTabDetected: "A" });
     await api.pauseMonitoring(15);
-    await api.onResumeMonitoringAlarm({ name: api.RESUME_MONITORING_ALARM });
+    const alarm = state.alarms.get(api.RESUME_MONITORING_ALARM);
+    mock.timers.setTime(alarm.scheduledTime);
+    await api.onResumeMonitoringAlarm(alarm);
     await flush();
     await api.searchForDuplicateTabsToClose({ ...state.tabs.at(-1) });
     await flush();

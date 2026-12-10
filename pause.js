@@ -89,5 +89,7 @@ const toggleMonitorPause = () => (monitoringPaused ? resumeMonitoring() : pauseM
 const onResumeMonitoringAlarm = async (alarm) => {
 	if (!alarm || alarm.name !== RESUME_MONITORING_ALARM) return;
 	if (!monitoringPaused || monitoringPausedUntil === null) return;
+	// A queued alarm from an earlier pause uses the same name. Wait for the current deadline.
+	if (Date.now() < monitoringPausedUntil) return;
 	await resumeMonitoring();
 };
