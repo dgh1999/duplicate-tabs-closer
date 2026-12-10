@@ -8,8 +8,9 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const ROOT = path.join(__dirname, "..");
-const BACKGROUND_SCRIPTS = ["helper.js", "tabsInfo.js", "options.js", "urlUtils.js", "badge.js", "worker.js"];
+const BACKGROUND_SCRIPTS = ["helper.js", "tabsInfo.js", "options.js", "urlUtils.js", "badge.js", "tst.js", "worker.js", "messageListener.js"];
 const EXPORTS = ["options", "defaultOptions", "setOptions", "tabsInfo", "environment", "getMatchingURL", "getMatchPatternURL", "searchForDuplicateTabsToClose"];
+const OPTIONAL_EXPORTS = ["TRUSTED_EXTERNAL_SENDER_IDS"];
 
 // Chrome/Firefox match pattern semantics for "<scheme>://<host>/<path>" patterns:
 // scheme "*" matches http and https, host "*.example.com" matches example.com and its
@@ -33,7 +34,7 @@ const matchesPattern = (pattern, url) => {
 };
 
 const createBrowser = (tabs = []) => {
-    const state = { tabs: tabs.map(t => ({ status: "complete", active: false, pinned: false, windowId: 1, index: 0, title: "", ...t })), removed: [], queries: [] };
+    const state = { localStorage: {}, localWrites: 0, listeners: { onMessage: [], onMessageExternal: [] }, tabs: tabs.map(t => ({ status: "complete", active: false, pinned: false, windowId: 1, index: 0, title: "", ...t })), removed: [], queries: [] };
     const lastError = { value: null };
     const withCallback = (cb, fn) => {
         try {
@@ -57,12 +58,22 @@ const createBrowser = (tabs = []) => {
                 return lastError.value;
             },
             sendMessage: () => Promise.resolve(),
+            onMessage: { addListener: fn => state.listeners.onMessage.push(fn) },
+            onMessageExternal: { addListener: fn => state.listeners.onMessageExternal.push(fn) },
             getContexts: () => Promise.resolve([]),
             getURL: p => `chrome-extension://test/${p}`
         },
         storage: {
             session: { get: () => Promise.resolve({}), set: () => Promise.resolve(), remove: () => Promise.resolve() },
-            local: { get: (k, cb) => cb({}), set: (o, cb) => cb && cb(), remove: (k, cb) => cb && cb() }
+            local: {
+                get: (k, cb) => cb(JSON.parse(JSON.stringify(state.localStorage))),
+                set: (o, cb) => {
+                    state.localWrites += 1;
+                    Object.assign(state.localStorage, JSON.parse(JSON.stringify(o)));
+                    if (cb) cb();
+                },
+                remove: (k, cb) => cb && cb()
+            }
         },
         action: { setBadgeText: (o, cb) => cb && cb(), setBadgeBackgroundColor: (o, cb) => cb && cb(), setIcon: () => null },
         windows: {
@@ -102,7 +113,8 @@ const loadBackground = (tabs = [], storedOptionOverrides = {}) => {
         monitoringPaused: false
     });
     const source = BACKGROUND_SCRIPTS.map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n;\n");
-    vm.runInContext(`${source}\n;globalThis.__api = { ${EXPORTS.join(", ")} };`, context);
+    const optionalExports = OPTIONAL_EXPORTS.map(name => `${name}: typeof ${name} === "undefined" ? null : ${name}`);
+    vm.runInContext(`${source}\n;globalThis.__api = { ${[...EXPORTS, ...optionalExports].join(", ")} };`, context);
     const api = context.__api;
     const storedOptions = {};
     for (const [key, { value }] of Object.entries(api.defaultOptions)) storedOptions[key] = { value };

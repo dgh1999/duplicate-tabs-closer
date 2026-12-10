@@ -352,6 +352,8 @@ npm test        # run the tests
 npm run check   # lint, then test
 ```
 
+Other extensions cannot control Duplicate Tabs Closer. Browsers let any installed extension send it messages, so `messageListener.js` ignores every external sender that is not listed in `TRUSTED_EXTERNAL_SENDER_IDS`. The list is empty in published builds. To drive the extension from a companion test extension, add that extension's ID to the list in your local copy only.
+
 ## Building
 
 A build script is included that packages the extension for each browser.

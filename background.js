@@ -288,8 +288,8 @@ const onCommand = async (command) => {
 // MV3: event listeners must be registered synchronously at top level (no await before this point),
 // so the service worker can receive events immediately on restart.
 chrome.runtime.onStartup.addListener(() => ensureInitialized());
-// Sync in-memory options when storage is written externally (e.g. from the dtc-test
-// companion extension, or when multiple option pages are open simultaneously)
+// Sync in-memory options when storage is written externally (e.g. from a trusted test
+// extension listed in TRUSTED_EXTERNAL_SENDER_IDS, or when multiple option pages are open simultaneously)
 chrome.storage.onChanged.addListener((changes, area) => {
 	if (area !== "local") return;
 	const wasSavingLocally = _savingLocally;
