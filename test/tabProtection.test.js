@@ -70,6 +70,56 @@ test("the edited flag is dropped when the tab is removed", () => {
     assert.equal(api.tabsInfo.isEditedTab(1), false);
 });
 
+test("both permission and option orderings protect already-open tabs once", async () => {
+    const origins = ["http://*/*", "https://*/*"];
+    const source = fs.readFileSync(path.join(__dirname, "..", "tabProtection.js"), "utf8");
+
+    for (const optionFirst of [true, false]) {
+        let granted = false;
+        let registered = [];
+        const injected = [];
+        const options = { keepEditedTab: false };
+        const { syncEditGuard, onEditGuardPermissionsAdded } = vm.runInNewContext(
+            `${source}\n;({ syncEditGuard, onEditGuardPermissionsAdded });`,
+            {
+                options,
+                getTabs: () => Promise.resolve([{ id: 7 }, { id: 8, discarded: true }]),
+                chrome: {
+                    permissions: { contains: () => Promise.resolve(granted) },
+                    scripting: {
+                        getRegisteredContentScripts: () => Promise.resolve(registered),
+                        registerContentScripts: scripts => {
+                            registered = scripts;
+                            return Promise.resolve();
+                        },
+                        executeScript: ({ target }) => {
+                            injected.push(target.tabId);
+                            return Promise.resolve();
+                        }
+                    }
+                }
+            }
+        );
+
+        const enableOption = async () => {
+            options.keepEditedTab = true;
+            await syncEditGuard();
+        };
+        const grantPermission = async () => {
+            granted = true;
+            onEditGuardPermissionsAdded({ origins });
+            await syncEditGuard();
+        };
+        const [first, second] = optionFirst ? [enableOption, grantPermission] : [grantPermission, enableOption];
+        await first();
+        assert.deepEqual(injected, [], "both the option and permission are required");
+        await second();
+        await syncEditGuard();
+        assert.equal(registered.length, 1);
+        assert.deepEqual(injected, [7], optionFirst ? "option saved first" : "permission granted first");
+    }
+});
+
 // messageListener.js on its own, with the background functions it calls replaced by spies.
 const loadMessageListener = () => {
     const calls = [];

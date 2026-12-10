@@ -27,7 +27,7 @@ const injectEditGuardIntoOpenTabs = async () => {
     })));
 };
 
-const _syncEditGuard = async (injectOpenTabs) => {
+const _syncEditGuard = async () => {
     if (!chrome.scripting || !chrome.scripting.registerContentScripts) return;
     const wanted = Boolean(options.keepEditedTab) && await hasEditGuardPermission();
     const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [EDIT_GUARD_SCRIPT_ID] });
@@ -40,7 +40,7 @@ const _syncEditGuard = async (injectOpenTabs) => {
             runAt: "document_idle"
         };
         await chrome.scripting.registerContentScripts([script]);
-        if (injectOpenTabs) await injectEditGuardIntoOpenTabs();
+        await injectEditGuardIntoOpenTabs();
     } else if (!wanted && registered.length > 0) {
         await chrome.scripting.unregisterContentScripts({ ids: [EDIT_GUARD_SCRIPT_ID] });
     }
@@ -49,8 +49,8 @@ const _syncEditGuard = async (injectOpenTabs) => {
 // Calls are chained so two quick toggles cannot both try to register the same script id.
 let _editGuardSyncChain = Promise.resolve();
 
-const syncEditGuard = (injectOpenTabs = false) => {
-    const run = () => _syncEditGuard(injectOpenTabs).catch(() => {
+const syncEditGuard = () => {
+    const run = () => _syncEditGuard().catch(() => {
         // ignore: the next option change or startup will retry
     });
     _editGuardSyncChain = _editGuardSyncChain.then(run, run);
@@ -58,7 +58,7 @@ const syncEditGuard = (injectOpenTabs = false) => {
 };
 
 const onEditGuardPermissionsAdded = (permissions) => {
-    if (permissions && permissions.origins && permissions.origins.length) syncEditGuard(true);
+    if (permissions && permissions.origins && permissions.origins.length) syncEditGuard();
 };
 
 const onEditGuardPermissionsRemoved = async (permissions) => {
