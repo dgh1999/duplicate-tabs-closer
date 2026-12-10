@@ -6,6 +6,9 @@ class TabsInfo {
         this.storedTabs = new Map();
         this.nbDuplicateTabs = new Map();
         this.intentionalDuplicates = new Set();
+        // Tabs where the user typed into a form field since the page loaded (reported by
+        // editGuard.js). Kept in session storage so it survives service-worker restarts.
+        this.editedTabs = new Set();
     }
 
     async initialize() {
@@ -15,9 +18,11 @@ class TabsInfo {
             const lastComplete = openedTab.lastAccessed ?? openedTab.index;
             this.setTab(openedTab.id, { url: openedTab.url, complete: true, lastComplete });
         }
-        const result = await chrome.storage.session.get("intentionalDuplicates");
+        const result = await chrome.storage.session.get(["intentionalDuplicates", "editedTabs"]);
         const ids = result.intentionalDuplicates || [];
         ids.forEach(id => this.intentionalDuplicates.add(id));
+        const editedIds = result.editedTabs || [];
+        editedIds.forEach(id => this.editedTabs.add(id));
     }
 
     setTab(tabId, details) {
@@ -60,6 +65,7 @@ class TabsInfo {
             this.intentionalDuplicates.delete(tabId);
             this._persistIntentionalDuplicates();
         }
+        this.clearEditedTab(tabId);
     }
 
     hasTab(tabId) {
@@ -107,6 +113,25 @@ class TabsInfo {
 
     isIntentionalDuplicate(tabId) {
         return this.intentionalDuplicates.has(tabId);
+    }
+
+    setEditedTab(tabId) {
+        if (this.editedTabs.has(tabId)) return;
+        this.editedTabs.add(tabId);
+        this._persistEditedTabs();
+    }
+
+    clearEditedTab(tabId) {
+        if (!this.editedTabs.delete(tabId)) return;
+        this._persistEditedTabs();
+    }
+
+    _persistEditedTabs() {
+        chrome.storage.session.set({ editedTabs: Array.from(this.editedTabs) });
+    }
+
+    isEditedTab(tabId) {
+        return this.editedTabs.has(tabId);
     }
 
 }

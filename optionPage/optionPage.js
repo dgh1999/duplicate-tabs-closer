@@ -60,13 +60,18 @@ const loadPopupEvents = () => {
       saveOption(this.id, this.checked, false);
       return;
     }
+    if (this.id === "keepEditedTab") {
+      saveKeepEditedTabOption(this);
+      return;
+    }
     if (this.id === "ignorePathPart") updateIgnorePathPartDependents(this.checked);
     const refresh = this.className.includes("checkbox-filter") ||
       this.id === "keepTabWithHttps" ||
       this.id === "keepPinnedTab" ||
       this.id === "prioritizeActiveWindow" ||
       this.id === "skipBlankTabs" ||
-      this.id === "keepActiveTab";
+      this.id === "keepActiveTab" ||
+      this.id === "keepAudibleTab";
     saveOption(this.id, this.checked, refresh);
   }));
 

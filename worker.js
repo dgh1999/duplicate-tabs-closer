@@ -89,6 +89,17 @@ const getPinnedTabId = (tab1, tab2) => {
     return null;
 };
 
+// Picks the tab for which the predicate holds when it holds for exactly one of the two tabs.
+const getFlaggedTabId = (tab1, tab2, isFlagged) => {
+    const flagged1 = isFlagged(tab1);
+    if (flagged1 === isFlagged(tab2)) return null;
+    return flagged1 ? tab1.id : tab2.id;
+};
+
+const isEditedTab = (tab) => options.keepEditedTab && tabsInfo.isEditedTab(tab.id);
+
+const isAudibleTab = (tab) => options.keepAudibleTab && Boolean(tab.audible);
+
 const getLastUpdatedTabId = (observedTab, openedTab) => {
     const observedTabLastUpdate = tabsInfo.getLastComplete(observedTab.id);
     const openedTabLastUpdate = tabsInfo.getLastComplete(openedTab.id);
@@ -122,7 +133,12 @@ const getCloseInfo = (details) => {
     const observedTabUrl = details.observedTabUrl || observedTab.url;
     const openedTab = details.openedTab;
     const activeWindowId = details.activeWindowId;
-    let retainedTabId = getPinnedTabId(observedTab, openedTab);
+    // Closing a tab skips its beforeunload prompt, so when both copies hold typed input
+    // neither is closed: whichever went would lose the user's text.
+    if (isEditedTab(observedTab) && isEditedTab(openedTab)) return [null, null];
+    let retainedTabId = getFlaggedTabId(observedTab, openedTab, isEditedTab) ||
+        getPinnedTabId(observedTab, openedTab) ||
+        getFlaggedTabId(observedTab, openedTab, isAudibleTab);
     if (!retainedTabId) {
         retainedTabId = getActiveTabWinnerId(observedTab, openedTab);
         if (!retainedTabId) {
@@ -206,8 +222,9 @@ const searchForDuplicateTabsToClose = async (observedTab, queryComplete, loading
             matchTitle(openedTab, observedTab) ||
             matchByUrlPattern(openedTab.url, observedTabUrl) ||
             (options.compareWithTitle && isTabOrStoredComplete(openedTab) && isTabOrStoredComplete(observedTab) && openedTab.title && observedTab.title && matchByTitlePattern(openedTab.title, observedTab.title))) {
-            match = true;
             const [tabToCloseId, remainingTabInfo] = getCloseInfo({ observedTab, observedTabUrl, openedTab, activeWindowId });
+            if (tabToCloseId === null) continue;
+            match = true;
             closeDuplicateTab(tabToCloseId, remainingTabInfo);
             if (remainingTabInfo.observedTabClosed) break;
         }
@@ -341,6 +358,7 @@ const applyDuplicateAction = (details, observedTab, match) => {
     const duplicateTabsGroups = details.duplicateTabsGroups;
     if (details.closeTab) {
         const [tabToCloseId] = getCloseInfo({ observedTab, openedTab: retainedTab, activeWindowId: details.activeWindowId });
+        if (tabToCloseId === null) return;
         if (tabToCloseId === observedTab.id) {
             if (!details.skipWhitelisted || !isUrlWhiteListed(observedTab.url)) details.tabsToClose.add(observedTab.id);
         } else if (!details.skipWhitelisted || !isUrlWhiteListed(retainedTab.url)) {

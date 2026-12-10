@@ -12,6 +12,7 @@ $SingleFiles = @(
     "panelHelper.js",
     "messageListener.js",
     "options.js",
+    "tabProtection.js",
     "tabsInfo.js",
     "tst.js",
     "urlUtils.js",
@@ -22,6 +23,7 @@ $SingleFiles = @(
 
 $Directories = @(
     "_locales",
+    "content",
     "images",
     "popup",
     "optionPage",

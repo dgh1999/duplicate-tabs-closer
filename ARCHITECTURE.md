@@ -138,7 +138,9 @@ Options applied in order:
 
 ### Tab retention priority (which tab to keep)
 
+0. Tab with typed input (if `keepEditedTab`; reported by `content/editGuard.js`, tracked in `tabsInfo.editedTabs`). If both tabs hold typed input, `getCloseInfo` returns `[null, null]` and nothing is closed.
 1. Pinned tab (if `keepPinnedTab`)
+1b. Tab playing audio (if `keepAudibleTab`, from `tab.audible`)
 2. HTTPS tab (if `keepTabWithHttps`)
 3. Age: older (`keepTabBasedOnAge=O`) / newer (`N`) / reload older (`R`) based on `lastComplete` timestamp
 4. Active window tab (if `prioritizeActiveWindow` and `searchInAllWindows`)

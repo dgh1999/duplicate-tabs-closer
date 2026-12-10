@@ -47,6 +47,22 @@
     "message": "Keep the active tab",
     "description": "Keep the active tab"
   },
+  "keepAudibleTab": {
+    "message": "Keep tab playing audio",
+    "description": "Option: when one duplicate is playing sound, close the other one"
+  },
+  "keepAudibleTabTooltip": {
+    "message": "When one copy is playing sound, close the other copy instead",
+    "description": "Tooltip for the Keep tab playing audio option"
+  },
+  "keepEditedTab": {
+    "message": "Keep tab with typed input",
+    "description": "Option: never close a duplicate where the user typed into a form"
+  },
+  "keepEditedTabTooltip": {
+    "message": "Never close a copy you have typed into. Needs access to the sites you visit to notice typing; no text leaves the page.",
+    "description": "Tooltip for the Keep tab with typed input option"
+  },
   "onRemainingTab": {
     "message": "On remaining tab",
     "description": "On remaining tab"
