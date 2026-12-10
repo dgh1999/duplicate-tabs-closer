@@ -317,6 +317,10 @@
     "message": "Theme",
     "description": "Theme selector"
   },
+  "themeSystem": {
+    "message": "Auto (match system)",
+    "description": "Theme that follows the system light or dark setting"
+  },
   "themeLight": {
     "message": "Sky",
     "description": "Sky light theme"

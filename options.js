@@ -131,7 +131,7 @@ const defaultOptions = {
         value: "firefox"
     },
     theme: {
-        value: "light"
+        value: "system"
     }
 };
 
