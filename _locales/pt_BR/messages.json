@@ -193,6 +193,38 @@
     "message": "Retomar monitoramento",
     "description": "Resume duplicate tab monitoring"
   },
+  "pauseFor15Minutes": {
+    "message": "Pausar por 15 minutos",
+    "description": "Pause menu item: pause duplicate tab monitoring for 15 minutes"
+  },
+  "pauseFor1Hour": {
+    "message": "Pausar por 1 hora",
+    "description": "Pause menu item: pause duplicate tab monitoring for 1 hour"
+  },
+  "pauseUntilRestart": {
+    "message": "Pausar até reiniciar o navegador",
+    "description": "Pause menu item: pause duplicate tab monitoring until the browser restarts"
+  },
+  "monitoringPausedUntil": {
+    "message": "Monitoramento pausado até $TIME$",
+    "description": "Shown in the duplicate tabs list during a timed pause",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:45 PM"
+      }
+    }
+  },
+  "resumeMonitoringPausedUntil": {
+    "message": "Retomar monitoramento (pausado até $TIME$)",
+    "description": "Pause button tooltip during a timed pause",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:45 PM"
+      }
+    }
+  },
   "popupPinTooltip": {
     "message": "Mostrar/ocultar esta opção no painel popup",
     "description": "Tooltip on the eye icon next to each option in the Options page"

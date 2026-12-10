@@ -5,6 +5,7 @@ LICENSE
 manifest.json
 messageListener.js
 options.js
+pause.js
 README.md
 tabsInfo.js
 urlUtils.js

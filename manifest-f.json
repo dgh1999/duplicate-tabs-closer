@@ -28,6 +28,7 @@
       "badge.js",
       "tst.js",
       "worker.js",
+      "pause.js",
       "messageListener.js",
       "background.js"
     ]
@@ -45,7 +46,8 @@
     "webNavigation",
     "storage",
     "contextualIdentities",
-    "sessions"
+    "sessions",
+    "alarms"
   ],
   "commands": {
     "close-duplicate-tabs": {

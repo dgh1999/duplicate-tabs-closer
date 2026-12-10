@@ -42,11 +42,21 @@ const handleMessage = (message, sender, response) => {
             break;
         }
         case "toggleMonitorPause": {
-            toggleMonitorPause().then(() => response({ paused: monitoringPaused })).catch(() => response({}));
+            toggleMonitorPause().then(() => response(getMonitorPauseState())).catch(() => response({}));
+            return true;
+        }
+        case "pauseMonitoring": {
+            // data.minutes: 15 or 60 for a timed pause, null to pause until the browser restarts.
+            const minutes = message.data && typeof message.data.minutes === "number" ? message.data.minutes : null;
+            pauseMonitoring(minutes).then(() => response(getMonitorPauseState())).catch(() => response({}));
+            return true;
+        }
+        case "resumeMonitoring": {
+            resumeMonitoring().then(() => response(getMonitorPauseState())).catch(() => response({}));
             return true;
         }
         case "getMonitorPauseState": {
-            response({ paused: monitoringPaused });
+            response(getMonitorPauseState());
             break;
         }
     }

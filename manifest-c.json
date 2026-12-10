@@ -23,7 +23,8 @@
   "permissions": [
     "tabs",
     "webNavigation",
-    "storage"
+    "storage",
+    "alarms"
   ],
   "commands": {
     "close-duplicate-tabs": {
