@@ -125,14 +125,51 @@ const buildGroupedDuplicateTabRows = (duplicateTabs, activeWindowId) => {
     return rows;
 };
 
+// "system" follows the OS / browser light-dark setting: Sky when light, Charcoal when dark.
+const SYSTEM_DARK_THEME = "charcoal";
+const SYSTEM_LIGHT_THEME = "light";
+const systemDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+let selectedTheme = "light";
+
+const resolveTheme = (value) => {
+    if (value !== "system") return value;
+    return systemDarkQuery && systemDarkQuery.matches ? SYSTEM_DARK_THEME : SYSTEM_LIGHT_THEME;
+};
+
+const THEME_CACHE_KEY = "dtcTheme";
+
 const applyTheme = (value) => {
+    selectedTheme = value;
+    try {
+        localStorage.setItem(THEME_CACHE_KEY, value);
+    } catch {
+        // localStorage unavailable: the theme is still applied once options load.
+    }
+    const theme = resolveTheme(value);
     const darkThemes = ["ocean", "charcoal", "purple", "teal", "oled"];
     const lightThemes = ["sage", "rose", "amber", "slate", "violet"];
-    const isDark = darkThemes.includes(value);
+    const isDark = darkThemes.includes(theme);
     document.documentElement.setAttribute("data-bs-theme", isDark ? "dark" : "light");
     document.documentElement.classList.remove(...[...darkThemes, ...lightThemes].map(t => `theme-${t}`));
-    if (value !== "light") document.documentElement.classList.add(`theme-${value}`);
+    if (theme !== "light") document.documentElement.classList.add(`theme-${theme}`);
 };
+
+// Apply the last used theme right away so the page does not flash light before options load.
+(() => {
+    let cached = null;
+    try {
+        cached = localStorage.getItem(THEME_CACHE_KEY);
+    } catch {
+        // ignore
+    }
+    applyTheme(cached || "system");
+})();
+
+if (systemDarkQuery) {
+    systemDarkQuery.addEventListener("change", () => {
+        if (selectedTheme === "system") applyTheme("system");
+    });
+}
 
 const updateIgnorePathPartDependents = (checked) => {
     document.getElementById("ignoreSearchPart").disabled = checked;
